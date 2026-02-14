@@ -2,42 +2,80 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { API } from '../App';
+import { useWallet } from '../components/WalletProvider';
+import ProfitCalculator from '../components/ProfitCalculator';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Card, CardContent } from '../components/ui/card';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import { Calendar } from '../components/ui/calendar';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '../components/ui/popover';
 import { 
   RefreshCw, 
   ExternalLink, 
   Ticket,
   Clock,
-  TrendingUp,
   CheckCircle,
   AlertTriangle,
-  Calendar,
-  DollarSign,
-  Info
+  Calendar as CalendarIcon,
+  Wallet,
+  ChevronDown,
+  ChevronUp,
+  Calculator,
+  Plus
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { format, addDays, differenceInDays } from 'date-fns';
 
 const Opportunities = () => {
   const [picks, setPicks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [timeframe, setTimeframe] = useState('week');
+  const [timeframe, setTimeframe] = useState('month');
   const [summary, setSummary] = useState(null);
+  const [expandedPick, setExpandedPick] = useState(null);
+  
+  // Custom date range
+  const [customDateFrom, setCustomDateFrom] = useState(null);
+  const [customDateTo, setCustomDateTo] = useState(addDays(new Date(), 30));
+  const [showCustomPicker, setShowCustomPicker] = useState(false);
+
+  // Wallet
+  const { address, isConnected, connect, formatAddress, isPolygon } = useWallet();
 
   const timeframes = [
-    { value: 'today', label: 'Today', icon: Clock, description: 'Resolves within 24 hours' },
-    { value: 'tomorrow', label: 'Tomorrow', icon: Calendar, description: 'Resolves within 48 hours' },
-    { value: 'week', label: 'This Week', icon: Calendar, description: 'Resolves within 7 days' },
-    { value: 'month', label: 'This Month', icon: Calendar, description: 'Resolves within 30 days' },
+    { value: 'today', label: 'Today', description: 'Within 24 hours' },
+    { value: 'tomorrow', label: 'Tomorrow', description: 'Within 48 hours' },
+    { value: 'week', label: 'This Week', description: 'Within 7 days' },
+    { value: 'month', label: 'This Month', description: 'Within 30 days' },
+    { value: 'custom', label: 'Custom', description: 'Choose dates' },
   ];
 
   const fetchPicks = async () => {
     setLoading(true);
     try {
+      let params = { top_n: 8 };
+      
+      if (timeframe === 'custom' && customDateTo) {
+        const minDays = customDateFrom ? differenceInDays(customDateFrom, new Date()) : 0;
+        const maxDays = differenceInDays(customDateTo, new Date());
+        params = {
+          ...params,
+          timeframe: 'custom',
+          min_days: Math.max(0, minDays),
+          max_days: Math.max(1, maxDays)
+        };
+      } else {
+        params.timeframe = timeframe;
+      }
+      
       const response = await axios.get(`${API}/daily-picks`, {
         withCredentials: true,
-        params: { timeframe, top_n: 8 }
+        params
       });
       setPicks(response.data.picks || []);
       setSummary({
@@ -56,7 +94,7 @@ const Opportunities = () => {
 
   useEffect(() => {
     fetchPicks();
-  }, [timeframe]);
+  }, [timeframe, customDateTo]);
 
   const createTicket = async (pick) => {
     try {
@@ -73,11 +111,31 @@ const Opportunities = () => {
     }
   };
 
+  const recordBet = async (pick, stake) => {
+    try {
+      await axios.post(`${API}/history/record`, null, {
+        withCredentials: true,
+        params: {
+          market_id: pick.market_id,
+          stake: stake,
+          entry_price: pick.no_price
+        }
+      });
+      toast.success('Bet recorded! Track it in History.');
+    } catch (error) {
+      toast.error('Failed to record bet');
+    }
+  };
+
   const formatCurrency = (value) => `€${Math.round(value || 0).toLocaleString()}`;
   const formatTime = (days) => {
     if (days < 1) return `${Math.round(days * 24)}h`;
     if (days < 2) return `${Math.round(days * 24)}h`;
     return `${Math.round(days)}d`;
+  };
+
+  const toggleExpand = (marketId) => {
+    setExpandedPick(expandedPick === marketId ? null : marketId);
   };
 
   return (
@@ -87,30 +145,86 @@ const Opportunities = () => {
         <div>
           <h1 className="font-heading text-2xl font-bold">Daily Picks</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            The easiest near-certain NO bets to win today
+            The easiest near-certain NO bets to win
           </p>
         </div>
-        <Button onClick={fetchPicks} variant="outline" size="sm" data-testid="refresh-picks">
-          <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </Button>
+        <div className="flex items-center gap-2">
+          {/* Wallet Connect */}
+          {isConnected ? (
+            <Button variant="outline" size="sm" className="gap-2">
+              <Wallet className="w-4 h-4 text-green-500" />
+              <span className="font-mono">{formatAddress(address)}</span>
+              {!isPolygon && (
+                <Badge variant="destructive" className="text-xs">Wrong Network</Badge>
+              )}
+            </Button>
+          ) : (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => connect('metamask')}
+              data-testid="connect-wallet"
+            >
+              <Wallet className="w-4 h-4 mr-2" />
+              Connect Wallet
+            </Button>
+          )}
+          <Button onClick={fetchPicks} variant="outline" size="sm" data-testid="refresh-picks">
+            <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {/* Timeframe Selector */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 items-center">
         {timeframes.map((tf) => (
           <Button
             key={tf.value}
             variant={timeframe === tf.value ? 'default' : 'outline'}
             size="sm"
-            onClick={() => setTimeframe(tf.value)}
+            onClick={() => {
+              setTimeframe(tf.value);
+              if (tf.value === 'custom') {
+                setShowCustomPicker(true);
+              }
+            }}
             className="gap-2"
             data-testid={`timeframe-${tf.value}`}
           >
-            <tf.icon className="w-4 h-4" />
+            {tf.value === 'custom' ? <CalendarIcon className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
             {tf.label}
           </Button>
         ))}
+
+        {/* Custom Date Picker */}
+        {timeframe === 'custom' && (
+          <Popover open={showCustomPicker} onOpenChange={setShowCustomPicker}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2">
+                <CalendarIcon className="w-4 h-4" />
+                {customDateTo ? format(customDateTo, 'MMM dd, yyyy') : 'Select date'}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <div className="p-4 space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-xs">Resolution by (max)</Label>
+                  <Calendar
+                    mode="single"
+                    selected={customDateTo}
+                    onSelect={(date) => {
+                      setCustomDateTo(date);
+                      setShowCustomPicker(false);
+                    }}
+                    disabled={(date) => date < new Date()}
+                    initialFocus
+                  />
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+        )}
       </div>
 
       {/* Summary */}
@@ -140,16 +254,16 @@ const Opportunities = () => {
         ) : picks.length === 0 ? (
           <div className="terminal-card p-12 text-center">
             <AlertTriangle className="w-12 h-12 mx-auto text-yellow-500 mb-4" />
-            <h3 className="font-heading font-semibold mb-2">No Picks for {timeframes.find(t => t.value === timeframe)?.label}</h3>
+            <h3 className="font-heading font-semibold mb-2">No Picks for This Timeframe</h3>
             <p className="text-sm text-muted-foreground">
-              No near-certain NO bets found resolving in this timeframe. Try a longer timeframe.
+              No near-certain NO bets found resolving in this period. Try a longer timeframe or custom dates.
             </p>
           </div>
         ) : (
           picks.map((pick, index) => (
             <Card 
               key={pick.market_id} 
-              className={`terminal-card overflow-hidden ${index === 0 ? 'border-green-500/50 tracing-beam' : ''}`}
+              className={`terminal-card overflow-hidden ${index === 0 ? 'border-green-500/50' : ''}`}
               data-testid={`pick-${pick.market_id}`}
             >
               <CardContent className="p-0">
@@ -161,11 +275,11 @@ const Opportunities = () => {
                     }`}>
                       {index + 1}
                     </div>
-                    <div>
+                    <div className="flex items-center gap-2">
                       <Badge variant="outline" className="text-xs capitalize">
                         {pick.category}
                       </Badge>
-                      <span className={`ml-2 risk-flag ${pick.tail_risk_flag}`}>
+                      <span className={`risk-flag ${pick.tail_risk_flag}`}>
                         {pick.tail_risk_flag}
                       </span>
                     </div>
@@ -231,6 +345,37 @@ const Opportunities = () => {
                     </div>
                   </div>
 
+                  {/* Expand for Calculator */}
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => toggleExpand(pick.market_id)}
+                    className="w-full mb-4"
+                    data-testid={`toggle-calculator-${pick.market_id}`}
+                  >
+                    <Calculator className="w-4 h-4 mr-2" />
+                    Profit Calculator
+                    {expandedPick === pick.market_id ? (
+                      <ChevronUp className="w-4 h-4 ml-2" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 ml-2" />
+                    )}
+                  </Button>
+
+                  {/* Calculator (Expanded) */}
+                  {expandedPick === pick.market_id && (
+                    <div className="mb-4">
+                      <ProfitCalculator 
+                        noPrice={pick.no_price}
+                        modelProbNo={pick.model_prob_no}
+                        defaultStake={pick.recommended_stake}
+                        onStakeChange={(stake) => {
+                          // Could update recommended stake
+                        }}
+                      />
+                    </div>
+                  )}
+
                   {/* Actions */}
                   <div className="flex items-center gap-2">
                     <Button 
@@ -242,18 +387,26 @@ const Opportunities = () => {
                       Create Trade Ticket
                     </Button>
                     {pick.polymarket_url && (
-                      <a href={pick.polymarket_url} target="_blank" rel="noopener noreferrer">
+                      <a 
+                        href={pick.polymarket_url} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        onClick={() => recordBet(pick, pick.recommended_stake)}
+                      >
                         <Button variant="outline">
                           <ExternalLink className="w-4 h-4 mr-2" />
                           Bet on Polymarket
                         </Button>
                       </a>
                     )}
-                    <Link to={`/market/${pick.market_id}`}>
-                      <Button variant="ghost" size="icon">
-                        <Info className="w-4 h-4" />
-                      </Button>
-                    </Link>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => recordBet(pick, pick.recommended_stake)}
+                      title="Record this bet in history"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </Button>
                   </div>
                 </div>
               </CardContent>
