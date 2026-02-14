@@ -387,7 +387,7 @@ async def get_markets(
                 "rejection_reasons": score.rejection_reasons,
                 "slug": market.slug,
                 "image": market.image,
-                "polymarket_url": f"https://polymarket.com/event/{market.slug}" if market.slug else "",
+                "polymarket_url": f"https://polymarket.com/market/{market.slug}" if market.slug else "",
                 "win_explanation": explanation
             })
         except Exception as e:
@@ -501,7 +501,7 @@ async def get_daily_picks(
                 "recommended_stake": stake,
                 "potential_profit": potential_profit,
                 "win_explanation": explanation,
-                "polymarket_url": f"https://polymarket.com/event/{market.slug}" if market.slug else "",
+                "polymarket_url": f"https://polymarket.com/market/{market.slug}" if market.slug else "",
                 "slug": market.slug,
                 "liquidity": market.liquidity
             })
