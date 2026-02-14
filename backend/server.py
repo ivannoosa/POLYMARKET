@@ -425,6 +425,7 @@ async def get_daily_picks(
         "custom": max_days
     }
     max_resolution_days = timeframe_days.get(timeframe, 1)
+    min_resolution_days = min_days if timeframe == "custom" else 0
     
     # Get markets from Polymarket
     polymarket = await get_polymarket_client()
