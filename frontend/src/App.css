@@ -1,34 +1,159 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+.App {
+  min-height: 100vh;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
+/* Terminal-style aesthetics */
+.terminal-card {
+  @apply bg-card border border-border rounded-sm;
 }
 
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+.terminal-header {
+  @apply border-b border-border px-4 py-2 flex items-center justify-between;
 }
 
-.App-link {
-    color: #61dafb;
+.terminal-body {
+  @apply p-4;
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+/* Data visualization */
+.metric-value {
+  @apply font-mono text-2xl font-medium;
+}
+
+.metric-label {
+  @apply text-xs text-muted-foreground uppercase tracking-wider;
+}
+
+/* Status indicators */
+.status-dot {
+  @apply w-2 h-2 rounded-full;
+}
+
+.status-dot.active {
+  @apply bg-green-500;
+}
+
+.status-dot.warning {
+  @apply bg-yellow-500;
+}
+
+.status-dot.danger {
+  @apply bg-red-500 animate-pulse;
+}
+
+/* Table styling */
+.opportunity-table {
+  @apply w-full text-sm;
+}
+
+.opportunity-table th {
+  @apply text-left text-xs uppercase tracking-wider text-muted-foreground font-mono py-2 px-3 border-b border-border;
+}
+
+.opportunity-table td {
+  @apply py-3 px-3 border-b border-border/50 font-mono;
+}
+
+.opportunity-table tr:hover {
+  @apply bg-muted/30;
+}
+
+/* Risk flags */
+.risk-flag {
+  @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-xs font-mono border;
+}
+
+.risk-flag.green {
+  @apply bg-green-500/10 text-green-500 border-green-500/20;
+}
+
+.risk-flag.yellow {
+  @apply bg-yellow-500/10 text-yellow-500 border-yellow-500/20;
+}
+
+.risk-flag.red {
+  @apply bg-red-500/10 text-red-500 border-red-500/20;
+}
+
+/* Navigation */
+.nav-item {
+  @apply flex items-center gap-2 px-3 py-2 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors;
+}
+
+.nav-item.active {
+  @apply bg-muted text-foreground;
+}
+
+/* Sidebar */
+.sidebar {
+  @apply fixed left-0 top-0 h-screen w-56 bg-card border-r border-border flex flex-col;
+}
+
+.main-content {
+  @apply ml-56 min-h-screen;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .sidebar {
+    @apply w-14;
+  }
+  
+  .main-content {
+    @apply ml-14;
+  }
+  
+  .sidebar-label {
+    @apply hidden;
+  }
+}
+
+/* Charts */
+.chart-container {
+  @apply w-full h-64;
+}
+
+/* Buttons */
+.btn-terminal {
+  @apply bg-primary text-primary-foreground hover:bg-primary/90 rounded-sm font-medium px-4 py-2 text-sm transition-colors;
+}
+
+.btn-outline {
+  @apply border border-border bg-transparent hover:bg-muted text-foreground rounded-sm font-medium px-4 py-2 text-sm transition-colors;
+}
+
+.btn-ghost {
+  @apply bg-transparent hover:bg-muted text-foreground rounded-sm font-medium px-4 py-2 text-sm transition-colors;
+}
+
+.btn-danger {
+  @apply bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500/20 rounded-sm font-medium px-4 py-2 text-sm transition-colors;
+}
+
+/* Loading states */
+.skeleton {
+  @apply bg-muted animate-pulse rounded-sm;
+}
+
+/* Wallet connect button */
+.wallet-btn {
+  @apply flex items-center gap-2 px-4 py-2 border border-border rounded-sm hover:bg-muted transition-colors;
+}
+
+/* Profit/Loss coloring */
+.profit {
+  @apply text-green-500;
+}
+
+.loss {
+  @apply text-red-500;
+}
+
+/* Bento grid */
+.bento-grid {
+  @apply grid gap-1;
+}
+
+.bento-cell {
+  @apply bg-card border border-border rounded-sm p-4;
 }

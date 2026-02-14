@@ -1,75 +1,76 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 body {
     margin: 0;
-    font-family:
-        -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
-        "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
-        sans-serif;
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
-code {
-    font-family:
-        source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
+code, .font-mono {
+    font-family: 'JetBrains Mono', source-code-pro, Menlo, Monaco, Consolas, monospace;
+}
+
+h1, h2, h3, h4, h5, h6, .font-heading {
+    font-family: 'Manrope', sans-serif;
 }
 
 @layer base {
     :root {
         --background: 0 0% 100%;
-        --foreground: 0 0% 3.9%;
-        --card: 0 0% 100%;
-        --card-foreground: 0 0% 3.9%;
+        --foreground: 0 0% 2%;
+        --card: 0 0% 98%;
+        --card-foreground: 0 0% 2%;
         --popover: 0 0% 100%;
-        --popover-foreground: 0 0% 3.9%;
+        --popover-foreground: 0 0% 2%;
         --primary: 0 0% 9%;
         --primary-foreground: 0 0% 98%;
-        --secondary: 0 0% 96.1%;
+        --secondary: 0 0% 96%;
         --secondary-foreground: 0 0% 9%;
-        --muted: 0 0% 96.1%;
-        --muted-foreground: 0 0% 45.1%;
-        --accent: 0 0% 96.1%;
+        --muted: 0 0% 96%;
+        --muted-foreground: 0 0% 45%;
+        --accent: 0 0% 96%;
         --accent-foreground: 0 0% 9%;
-        --destructive: 0 84.2% 60.2%;
+        --destructive: 0 84% 60%;
         --destructive-foreground: 0 0% 98%;
-        --border: 0 0% 89.8%;
-        --input: 0 0% 89.8%;
+        --border: 0 0% 90%;
+        --input: 0 0% 90%;
         --ring: 0 0% 3.9%;
-        --chart-1: 12 76% 61%;
-        --chart-2: 173 58% 39%;
-        --chart-3: 197 37% 24%;
-        --chart-4: 43 74% 66%;
-        --chart-5: 27 87% 67%;
-        --radius: 0.5rem;
+        --chart-1: 142 76% 36%;
+        --chart-2: 0 84% 60%;
+        --radius: 0.25rem;
+        
+        /* Custom colors */
+        --success: 142 76% 36%;
+        --warning: 45 93% 47%;
+        --danger: 0 84% 60%;
+        --info: 217 91% 60%;
     }
+
     .dark {
-        --background: 0 0% 3.9%;
+        --background: 0 0% 2%;
         --foreground: 0 0% 98%;
-        --card: 0 0% 3.9%;
+        --card: 0 0% 4%;
         --card-foreground: 0 0% 98%;
-        --popover: 0 0% 3.9%;
+        --popover: 0 0% 4%;
         --popover-foreground: 0 0% 98%;
         --primary: 0 0% 98%;
         --primary-foreground: 0 0% 9%;
-        --secondary: 0 0% 14.9%;
+        --secondary: 0 0% 7%;
         --secondary-foreground: 0 0% 98%;
-        --muted: 0 0% 14.9%;
-        --muted-foreground: 0 0% 63.9%;
-        --accent: 0 0% 14.9%;
+        --muted: 0 0% 7%;
+        --muted-foreground: 0 0% 63%;
+        --accent: 0 0% 7%;
         --accent-foreground: 0 0% 98%;
-        --destructive: 0 62.8% 30.6%;
+        --destructive: 0 62% 30%;
         --destructive-foreground: 0 0% 98%;
-        --border: 0 0% 14.9%;
-        --input: 0 0% 14.9%;
-        --ring: 0 0% 83.1%;
-        --chart-1: 220 70% 50%;
-        --chart-2: 160 60% 45%;
-        --chart-3: 30 80% 55%;
-        --chart-4: 280 65% 60%;
-        --chart-5: 340 75% 55%;
+        --border: 0 0% 15%;
+        --input: 0 0% 15%;
+        --ring: 0 0% 83%;
     }
 }
 
@@ -82,34 +83,136 @@ code {
     }
 }
 
-@layer base {
-    [data-debug-wrapper="true"] {
-        display: contents !important;
-    }
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
 
-    [data-debug-wrapper="true"] > * {
-        margin-left: inherit;
-        margin-right: inherit;
-        margin-top: inherit;
-        margin-bottom: inherit;
-        padding-left: inherit;
-        padding-right: inherit;
-        padding-top: inherit;
-        padding-bottom: inherit;
-        column-gap: inherit;
-        row-gap: inherit;
-        gap: inherit;
-        border-left-width: inherit;
-        border-right-width: inherit;
-        border-top-width: inherit;
-        border-bottom-width: inherit;
-        border-left-style: inherit;
-        border-right-style: inherit;
-        border-top-style: inherit;
-        border-bottom-style: inherit;
-        border-left-color: inherit;
-        border-right-color: inherit;
-        border-top-color: inherit;
-        border-bottom-color: inherit;
+::-webkit-scrollbar-track {
+    background: hsl(var(--background));
+}
+
+::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.3);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+}
+
+/* Data table styling */
+.data-table {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+}
+
+.data-table th {
+    @apply text-xs uppercase tracking-wider text-muted-foreground font-medium;
+}
+
+.data-table td {
+    @apply py-2 px-3;
+}
+
+/* Flash animation for price updates */
+@keyframes flash-green {
+    0% { background-color: rgba(34, 197, 94, 0.3); }
+    100% { background-color: transparent; }
+}
+
+@keyframes flash-red {
+    0% { background-color: rgba(239, 68, 68, 0.3); }
+    100% { background-color: transparent; }
+}
+
+.flash-green {
+    animation: flash-green 0.5s ease-out;
+}
+
+.flash-red {
+    animation: flash-red 0.5s ease-out;
+}
+
+/* Tracing beam effect */
+.tracing-beam {
+    position: relative;
+    overflow: hidden;
+}
+
+.tracing-beam::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #ffffff, transparent);
+    animation: trace 3s linear infinite;
+}
+
+@keyframes trace {
+    0% { left: -100%; }
+    100% { left: 100%; }
+}
+
+/* Badge variants */
+.badge-success {
+    @apply bg-green-500/10 text-green-500 border-green-500/20;
+}
+
+.badge-warning {
+    @apply bg-yellow-500/10 text-yellow-500 border-yellow-500/20;
+}
+
+.badge-danger {
+    @apply bg-red-500/10 text-red-500 border-red-500/20;
+}
+
+.badge-neutral {
+    @apply bg-muted text-muted-foreground border-border;
+}
+
+/* Number formatting */
+.number-positive {
+    @apply text-green-500;
+}
+
+.number-negative {
+    @apply text-red-500;
+}
+
+/* Grid borders for terminal look */
+.grid-borders > * {
+    @apply border-r border-b border-border/30;
+}
+
+.grid-borders > *:last-child {
+    @apply border-r-0;
+}
+
+/* Card hover effect */
+.card-hover {
+    @apply transition-colors duration-150;
+}
+
+.card-hover:hover {
+    @apply border-border/60;
+}
+
+/* Kill switch button */
+.kill-switch-active {
+    @apply bg-red-500/20 border-red-500 text-red-500 animate-pulse;
+}
+
+/* Responsive data display */
+@media (max-width: 768px) {
+    .data-table {
+        font-size: 0.65rem;
+    }
+    
+    .hide-mobile {
+        display: none;
     }
 }
