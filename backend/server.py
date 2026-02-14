@@ -583,7 +583,7 @@ async def get_market_detail(market_id: str, request: Request):
             "end_date": market.end_date.isoformat() if market.end_date else None,
             "slug": market.slug,
             "image": market.image,
-            "polymarket_url": f"https://polymarket.com/event/{market.slug}" if market.slug else ""
+            "polymarket_url": f"https://polymarket.com/market/{market.slug}" if market.slug else ""
         },
         "scoring": {
             "implied_prob_yes": score.implied_prob_yes,
@@ -716,7 +716,7 @@ async def create_ticket(request: Request, market_id: str = Query(...), stake: fl
         },
         status="pending",
         created_at=datetime.now(timezone.utc),
-        polymarket_url=f"https://polymarket.com/event/{market.slug}" if market.slug else ""
+        polymarket_url=f"https://polymarket.com/market/{market.slug}" if market.slug else ""
     )
     
     doc = ticket.model_dump()
@@ -926,7 +926,7 @@ async def record_bet(
         placed_at=datetime.now(timezone.utc),
         resolution_date=market.end_date,
         status="pending",
-        polymarket_url=f"https://polymarket.com/event/{market.slug}" if market.slug else ""
+        polymarket_url=f"https://polymarket.com/market/{market.slug}" if market.slug else ""
     )
     
     doc = bet.model_dump()
