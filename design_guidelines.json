@@ -1,0 +1,134 @@
+{
+  "identity": {
+    "name": "E1 - The Anti-AI Designer",
+    "tone": "Professional, Mathematical, High-Density, Authoritative",
+    "aesthetic": "Bloomberg Terminal meets Modern SaaS (Ramp/Stripe). No Casino Vibes."
+  },
+  "typography": {
+    "fonts": {
+      "headings": {
+        "family": "Manrope",
+        "weights": ["600", "700"],
+        "tracking": "tight"
+      },
+      "body": {
+        "family": "IBM Plex Sans",
+        "weights": ["400", "500"],
+        "tracking": "normal"
+      },
+      "mono": {
+        "family": "JetBrains Mono",
+        "weights": ["400", "500"],
+        "purpose": "All financial data, probabilities, and IDs"
+      }
+    },
+    "scale": {
+      "h1": "text-4xl md:text-5xl font-bold tracking-tight",
+      "h2": "text-2xl md:text-3xl font-semibold tracking-tight",
+      "h3": "text-xl font-medium tracking-tight",
+      "body": "text-sm md:text-base leading-relaxed",
+      "caption": "text-xs text-muted-foreground",
+      "mono_lg": "text-lg md:text-xl font-mono",
+      "mono_base": "text-base font-mono",
+      "mono_sm": "text-xs font-mono"
+    }
+  },
+  "colors": {
+    "theme": "dark",
+    "palette": {
+      "background": "#050505",
+      "surface": "#0A0A0A",
+      "surface_highlight": "#121212",
+      "border": "#27272A",
+      "border_highlight": "#3F3F46",
+      "primary": "#FFFFFF",
+      "secondary": "#A1A1AA",
+      "accent": "#FFFFFF",
+      "success": "#22C55E",
+      "warning": "#EAB308",
+      "danger": "#EF4444",
+      "info": "#3B82F6",
+      "chart_no": "#22C55E",
+      "chart_yes": "#EF4444"
+    },
+    "gradients": {
+      "tracing_beam": "linear-gradient(90deg, transparent, #FFFFFF, transparent)",
+      "subtle_glow": "radial-gradient(circle at center, rgba(255,255,255,0.03), transparent)"
+    }
+  },
+  "layout": {
+    "grid_system": "Bento Grid Mode B (High Density)",
+    "container": "max-w-[1600px] mx-auto p-4 md:p-6",
+    "spacing": {
+      "panel_gap": "gap-1",
+      "internal_padding": "p-4",
+      "section_gap": "gap-6"
+    },
+    "border_radius": "rounded-sm"
+  },
+  "components": {
+    "Card": {
+      "style": "bg-surface border border-border rounded-sm shadow-none",
+      "hover": "hover:border-border_highlight transition-colors duration-200"
+    },
+    "Button": {
+      "primary": "bg-primary text-black hover:bg-white/90 rounded-sm font-medium",
+      "secondary": "bg-surface border border-border hover:bg-surface_highlight text-white rounded-sm",
+      "destructive": "bg-danger/10 text-danger border border-danger/20 hover:bg-danger/20 rounded-sm",
+      "ghost": "hover:bg-surface_highlight text-secondary hover:text-white rounded-sm"
+    },
+    "Table": {
+      "style": "w-full text-sm text-left",
+      "header": "text-xs uppercase tracking-wider text-secondary font-mono border-b border-border bg-surface_highlight/50",
+      "row": "border-b border-border/50 hover:bg-surface_highlight/50 transition-colors",
+      "cell": "py-3 px-4"
+    },
+    "Badge": {
+      "style": "inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-mono font-medium border",
+      "success": "bg-success/10 text-success border-success/20",
+      "warning": "bg-warning/10 text-warning border-warning/20",
+      "danger": "bg-danger/10 text-danger border-danger/20",
+      "neutral": "bg-secondary/10 text-secondary border-border"
+    },
+    "Input": {
+      "style": "bg-surface border border-border rounded-sm focus:ring-1 focus:ring-primary focus:border-primary placeholder:text-muted-foreground/50"
+    }
+  },
+  "visual_enhancers": {
+    "grid_borders": "Apply 'border-r border-b border-border/30' to grid items to create a technical, structured look.",
+    "scanlines": "Optional: Overlay a subtle scanline pattern on the background (opacity 0.02) for terminal feel.",
+    "monochrome_charts": "Use minimal color in charts. White lines for main data, grey for context. Only use Green/Red for specific signal events.",
+    "data_density": "Avoid large empty spaces. Use compact spacing to show more data without scrolling."
+  },
+  "motion": {
+    "type": "Professional & Snappy",
+    "duration": "duration-150",
+    "easing": "ease-out",
+    "micro_interactions": {
+      "hover": "scale-[1.01] or border-color change",
+      "data_update": "Flash text color (Green/Red) momentarily when value changes"
+    }
+  },
+  "accessibility": {
+    "contrast": "Ensure 4.5:1 contrast ratio for all text.",
+    "focus": "Visible focus rings (white or blue) for keyboard navigation.",
+    "aria": "Use aria-labels for all icon-only buttons."
+  },
+  "icons": {
+    "library": "lucide-react",
+    "style": "Stroke width 1.5px or 1px for a refined look."
+  },
+  "image_urls": {
+    "logo": "https://images.unsplash.com/photo-1642543492481-44e81e3914a7?w=100&h=100&fit=crop&q=80",
+    "user_avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop&q=80"
+  },
+  "universal_guidelines": [
+    "Do NOT use gradients for backgrounds. Keep it flat and dark.",
+    "Do NOT use rounded corners larger than 4px (sm).",
+    "Use Monospace fonts for ALL numbers and data tables.",
+    "Align text left. Align numbers right.",
+    "Use 'border-collapse' for grids and tables to avoid double borders.",
+    "Maximize data density. Professional traders want to see everything at once."
+  ],
+  "instructions_to_main_agent": "You are building a high-frequency trading style interface. Prioritize performance, data density, and clarity over decorative elements. The 'NO' outcome is our hero product - treat it as the 'Buy' signal (Green). 'YES' is the risk (Red). Use the 'tracing beam' effect on the highest EV opportunity card."
+}
