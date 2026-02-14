@@ -66,6 +66,24 @@ const Layout = ({ children }) => {
         </nav>
 
         <div className="p-2 border-t border-border space-y-1">
+          {/* Wallet Status */}
+          {isConnected ? (
+            <div className="px-3 py-2 text-xs">
+              <div className="flex items-center gap-2 text-green-500">
+                <Wallet className="w-3 h-3" />
+                <span className="font-mono sidebar-label">{formatAddress(address)}</span>
+              </div>
+            </div>
+          ) : (
+            <button
+              onClick={() => connect('metamask')}
+              className="nav-item w-full text-muted-foreground"
+            >
+              <Wallet className="w-4 h-4" />
+              <span className="sidebar-label">Connect Wallet</span>
+            </button>
+          )}
+
           <button
             onClick={toggleTheme}
             className="nav-item w-full"
