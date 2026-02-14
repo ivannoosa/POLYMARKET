@@ -1423,6 +1423,152 @@ async def root():
 async def health():
     return {"status": "healthy", "timestamp": datetime.now(timezone.utc).isoformat()}
 
+
+# ==================== WEBSOCKET FOR LIVE PRICES ====================
+
+class ConnectionManager:
+    """Manages WebSocket connections for live price updates"""
+    def __init__(self):
+        self.active_connections: List[WebSocket] = []
+        self.subscriptions: Dict[str, Set[WebSocket]] = {}  # market_id -> websockets
+    
+    async def connect(self, websocket: WebSocket):
+        await websocket.accept()
+        self.active_connections.append(websocket)
+    
+    def disconnect(self, websocket: WebSocket):
+        if websocket in self.active_connections:
+            self.active_connections.remove(websocket)
+        # Remove from all subscriptions
+        for market_id in list(self.subscriptions.keys()):
+            if websocket in self.subscriptions[market_id]:
+                self.subscriptions[market_id].discard(websocket)
+    
+    def subscribe(self, websocket: WebSocket, market_ids: List[str]):
+        for market_id in market_ids:
+            if market_id not in self.subscriptions:
+                self.subscriptions[market_id] = set()
+            self.subscriptions[market_id].add(websocket)
+    
+    def unsubscribe(self, websocket: WebSocket, market_ids: List[str]):
+        for market_id in market_ids:
+            if market_id in self.subscriptions:
+                self.subscriptions[market_id].discard(websocket)
+    
+    async def broadcast_to_subscribers(self, market_id: str, data: dict):
+        if market_id in self.subscriptions:
+            dead_connections = []
+            for ws in self.subscriptions[market_id]:
+                try:
+                    await ws.send_json(data)
+                except:
+                    dead_connections.append(ws)
+            # Clean up dead connections
+            for ws in dead_connections:
+                self.disconnect(ws)
+    
+    async def broadcast_all(self, data: dict):
+        dead_connections = []
+        for ws in self.active_connections:
+            try:
+                await ws.send_json(data)
+            except:
+                dead_connections.append(ws)
+        for ws in dead_connections:
+            self.disconnect(ws)
+
+
+ws_manager = ConnectionManager()
+
+# Background task for price updates
+_price_update_task = None
+
+async def price_update_loop():
+    """Background task that fetches and broadcasts price updates"""
+    while True:
+        try:
+            polymarket = await get_polymarket_client()
+            markets = await polymarket.get_near_certain_no_markets(
+                max_yes_price=0.10,
+                min_liquidity=100
+            )
+            
+            # Broadcast updates for subscribed markets
+            for market in markets[:50]:
+                market_data = {
+                    "type": "price_update",
+                    "market_id": market.market_id,
+                    "yes_price": market.yes_price,
+                    "no_price": market.no_price,
+                    "volume": market.volume,
+                    "liquidity": market.liquidity,
+                    "timestamp": datetime.now(timezone.utc).isoformat()
+                }
+                await ws_manager.broadcast_to_subscribers(market.market_id, market_data)
+            
+            # Also broadcast a summary update to all connections
+            summary = {
+                "type": "summary_update",
+                "total_markets": len(markets),
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }
+            await ws_manager.broadcast_all(summary)
+            
+        except Exception as e:
+            logger.error(f"Price update error: {e}")
+        
+        # Update every 30 seconds
+        await asyncio.sleep(30)
+
+
+@app.websocket("/ws/prices")
+async def websocket_prices(websocket: WebSocket):
+    """WebSocket endpoint for live price updates"""
+    await ws_manager.connect(websocket)
+    
+    # Start price update task if not running
+    global _price_update_task
+    if _price_update_task is None or _price_update_task.done():
+        _price_update_task = asyncio.create_task(price_update_loop())
+    
+    try:
+        # Send initial connection message
+        await websocket.send_json({
+            "type": "connected",
+            "message": "Connected to price feed",
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        })
+        
+        while True:
+            # Listen for subscription messages from client
+            data = await websocket.receive_json()
+            
+            if data.get("action") == "subscribe":
+                market_ids = data.get("market_ids", [])
+                ws_manager.subscribe(websocket, market_ids)
+                await websocket.send_json({
+                    "type": "subscribed",
+                    "market_ids": market_ids
+                })
+            
+            elif data.get("action") == "unsubscribe":
+                market_ids = data.get("market_ids", [])
+                ws_manager.unsubscribe(websocket, market_ids)
+                await websocket.send_json({
+                    "type": "unsubscribed",
+                    "market_ids": market_ids
+                })
+            
+            elif data.get("action") == "ping":
+                await websocket.send_json({"type": "pong"})
+    
+    except WebSocketDisconnect:
+        ws_manager.disconnect(websocket)
+    except Exception as e:
+        logger.error(f"WebSocket error: {e}")
+        ws_manager.disconnect(websocket)
+
+
 # Include router and CORS
 app.include_router(api_router)
 
