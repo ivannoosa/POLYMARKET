@@ -114,12 +114,12 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card className="terminal-card" data-testid="picks-card">
           <CardContent className="pt-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Target className="w-4 h-4 text-green-500" />
-              <span className="text-sm text-muted-foreground">Today's Picks</span>
-            </div>
-            <p className="text-3xl font-mono font-bold">{summary?.count || 0}</p>
-            <p className="text-xs text-muted-foreground">bets found this week</p>
+            <div className="flex items-center gap-2">
+            <Target className="w-4 h-4 text-green-500" />
+            <span className="text-sm text-muted-foreground">This Month's Picks</span>
+          </div>
+          <p className="text-3xl font-mono font-bold">{summary?.count || 0}</p>
+          <p className="text-xs text-muted-foreground">bets found</p>
           </CardContent>
         </Card>
 
