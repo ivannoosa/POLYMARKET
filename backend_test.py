@@ -93,8 +93,8 @@ class NegativeCertaintyAPITester:
         print("="*60)
         
         # Use the session token created via MongoDB setup
-        self.session_token = "test_session_1771053323287"
-        self.user_id = "test-user-1771053323287"
+        self.session_token = "test_opt_session_1771055898879"
+        self.user_id = "test-user-1771055898879"
         
         # Test the auth endpoint to verify the session works
         success, user_data = self.run_test("Test Auth", "GET", "/auth/me", 200)
