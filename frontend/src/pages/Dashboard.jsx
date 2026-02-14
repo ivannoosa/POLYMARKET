@@ -33,7 +33,7 @@ const Dashboard = () => {
       const [picksRes, portfolioRes, riskRes] = await Promise.all([
         axios.get(`${API}/daily-picks`, { 
           withCredentials: true,
-          params: { timeframe: 'week', top_n: 5 }
+          params: { timeframe: 'month', top_n: 5 }
         }),
         axios.get(`${API}/portfolio`, { withCredentials: true }),
         axios.get(`${API}/risk/health`, { withCredentials: true })
