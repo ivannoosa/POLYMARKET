@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""
+Backend API Testing for Negative Certainty Trading System
+Tests all endpoints and core functionality
+"""
+import requests
+import sys
+import json
+from datetime import datetime, timezone
+import time
+
+class NegativeCertaintyAPITester:
+    def __init__(self, base_url="https://no-certainty.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.session_token = None
+        self.user_id = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = {}
+
+    def run_test(self, name, method, endpoint, expected_status, data=None, params=None, headers=None):
+        """Run a single API test"""
+        url = f"{self.api_url}/{endpoint.lstrip('/')}"
+        test_headers = {'Content-Type': 'application/json'}
+        
+        if self.session_token:
+            test_headers['Authorization'] = f'Bearer {self.session_token}'
+        
+        if headers:
+            test_headers.update(headers)
+
+        self.tests_run += 1
+        print(f"\n🔍 Testing {name}...")
+        print(f"   URL: {url}")
+        
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=test_headers, params=params, timeout=30)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=test_headers, params=params, timeout=30)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=test_headers, params=params, timeout=30)
+            else:
+                print(f"❌ Unsupported method: {method}")
+                return False, {}
+
+            print(f"   Status: {response.status_code}")
+            
+            success = response.status_code == expected_status
+            if success:
+                self.tests_passed += 1
+                print(f"✅ Passed - Status: {response.status_code}")
+                try:
+                    response_data = response.json()
+                    self.test_results[name] = {"status": "passed", "data": response_data}
+                    return True, response_data
+                except:
+                    self.test_results[name] = {"status": "passed", "data": {}}
+                    return True, {}
+            else:
+                print(f"❌ Failed - Expected {expected_status}, got {response.status_code}")
+                try:
+                    error_data = response.json()
+                    print(f"   Error: {error_data}")
+                    self.test_results[name] = {"status": "failed", "error": error_data}
+                except:
+                    print(f"   Error: {response.text}")
+                    self.test_results[name] = {"status": "failed", "error": response.text}
+                return False, {}
+
+        except requests.exceptions.RequestException as e:
+            print(f"❌ Failed - Network Error: {str(e)}")
+            self.test_results[name] = {"status": "failed", "error": str(e)}
+            return False, {}
+
+    def test_health_endpoints(self):
+        """Test basic health endpoints"""
+        print("\n" + "="*60)
+        print("TESTING HEALTH ENDPOINTS")
+        print("="*60)
+        
+        # Test root endpoint
+        self.run_test("API Root", "GET", "/", 200)
+        
+        # Test health endpoint
+        self.run_test("Health Check", "GET", "/health", 200)
+
+    def create_test_user_session(self):
+        """Create a test user and session for authentication"""
+        print("\n" + "="*60)
+        print("SETTING UP TEST USER & SESSION")
+        print("="*60)
+        
+        # This would typically be done via MongoDB setup, but we'll try to use the auth endpoint
+        # For now, we'll try to use a test session ID that might work
+        test_session_data = {
+            "session_id": f"test_session_{int(time.time())}"
+        }
+        
+        print("⚠️  Note: Using mock session - in real testing, set up test user via MongoDB")
+        return True
+
+    def test_markets_endpoints(self):
+        """Test market-related endpoints"""
+        print("\n" + "="*60)
+        print("TESTING MARKETS ENDPOINTS")
+        print("="*60)
+        
+        # Test get markets
+        success, markets_data = self.run_test(
+            "Get Markets", "GET", "/markets", 200,
+            params={"limit": 10, "max_yes_price": 0.05, "min_liquidity": 1000}
+        )
+        
+        if success and markets_data.get('markets'):
+            market_id = markets_data['markets'][0]['market_id']
+            print(f"   Found {len(markets_data['markets'])} markets")
+            
+            # Test get specific market detail
+            self.run_test(
+                "Get Market Detail", "GET", f"/markets/{market_id}", 200
+            )
+        else:
+            print("   No markets found for detailed testing")
+
+    def test_portfolio_endpoints(self):
+        """Test portfolio-related endpoints"""
+        print("\n" + "="*60)
+        print("TESTING PORTFOLIO ENDPOINTS")
+        print("="*60)
+        
+        # Test get portfolio
+        self.run_test("Get Portfolio", "GET", "/portfolio", 200)
+        
+        # Test get positions
+        self.run_test("Get Positions", "GET", "/positions", 200)
+        
+        # Test get performance
+        self.run_test("Get Performance", "GET", "/performance", 200)
+
+    def test_settings_endpoints(self):
+        """Test settings endpoints"""
+        print("\n" + "="*60)
+        print("TESTING SETTINGS ENDPOINTS")
+        print("="*60)
+        
+        # Test get settings
+        self.run_test("Get Settings", "GET", "/settings", 200)
+        
+        # Test update theme
+        self.run_test(
+            "Update Theme", "PUT", "/settings/theme", 200, 
+            params={"theme": "dark"}
+        )
+
+    def test_risk_endpoints(self):
+        """Test risk management endpoints"""
+        print("\n" + "="*60)
+        print("TESTING RISK ENDPOINTS")
+        print("="*60)
+        
+        # Test risk health
+        self.run_test("Get Risk Health", "GET", "/risk/health", 200)
+        
+        # Test kill switch (try to toggle)
+        self.run_test(
+            "Toggle Kill Switch", "POST", "/risk/kill-switch", 200,
+            params={"enabled": False}
+        )
+
+    def test_daily_plan_endpoint(self):
+        """Test daily plan endpoint"""
+        print("\n" + "="*60)
+        print("TESTING DAILY PLAN ENDPOINT")
+        print("="*60)
+        
+        self.run_test("Get Daily Plan", "GET", "/daily-plan", 200)
+
+    def test_backtest_endpoints(self):
+        """Test backtesting endpoints"""
+        print("\n" + "="*60)
+        print("TESTING BACKTEST ENDPOINTS")
+        print("="*60)
+        
+        # Test run backtest (this might take time)
+        print("⏱️  Note: Backtest may take 10-30 seconds...")
+        self.run_test(
+            "Run Backtest", "POST", "/backtest/run", 200,
+            params={"days": 30, "initial_capital": 10000}
+        )
+        
+        # Test get optimization results
+        print("⏱️  Note: Optimization may take 15-60 seconds...")
+        self.run_test("Get Optimization", "GET", "/backtest/optimize", 200)
+
+    def test_without_auth(self):
+        """Test endpoints that should work without authentication"""
+        print("\n" + "="*60)
+        print("TESTING WITHOUT AUTHENTICATION")
+        print("="*60)
+        
+        # Temporarily clear session
+        temp_session = self.session_token
+        self.session_token = None
+        
+        # Test health endpoints (should work)
+        self.run_test("Health (No Auth)", "GET", "/health", 200)
+        self.run_test("Root (No Auth)", "GET", "/", 200)
+        
+        # Test protected endpoint (should fail)
+        self.run_test("Markets (No Auth)", "GET", "/markets", 401)
+        
+        # Restore session
+        self.session_token = temp_session
+
+    def test_narrative_risk(self):
+        """Test AI narrative risk analysis"""
+        print("\n" + "="*60)
+        print("TESTING NARRATIVE RISK ANALYSIS")
+        print("="*60)
+        
+        # We need a market ID for this test - skip if no markets available
+        # This would be tested if we had markets from the markets endpoint
+        print("⚠️  Note: Narrative risk testing requires valid market ID")
+        print("   This would be tested with actual market data")
+
+    def test_ticket_operations(self):
+        """Test trade ticket operations"""
+        print("\n" + "="*60)
+        print("TESTING TICKET OPERATIONS")
+        print("="*60)
+        
+        # Test get tickets
+        self.run_test("Get Tickets", "GET", "/tickets", 200)
+        
+        # Note: Creating tickets requires valid market IDs which we'd get from markets endpoint
+        print("⚠️  Note: Ticket creation requires valid market ID from markets")
+
+def main():
+    print("🚀 NEGATIVE CERTAINTY TRADING SYSTEM - API TESTING")
+    print("="*80)
+    
+    # Initialize tester with the correct URL from environment
+    tester = NegativeCertaintyAPITester("https://no-certainty.preview.emergentagent.com")
+    
+    # Run tests in logical order
+    try:
+        # 1. Test basic health endpoints first
+        tester.test_health_endpoints()
+        
+        # 2. Test without authentication
+        tester.test_without_auth()
+        
+        # 3. Set up test user (for auth-required endpoints, we'd need proper setup)
+        tester.create_test_user_session()
+        
+        # Note: The following tests require authentication
+        # In a real scenario, we'd need to set up a test user via MongoDB
+        # For now, we'll test what we can without auth
+        
+        print("\n⚠️  AUTHENTICATION NOTE:")
+        print("   The following tests require authentication setup via MongoDB")
+        print("   In production testing, use /app/auth_testing.md for setup")
+        print("   Continuing with available tests...")
+        
+        # Try some endpoints that might work (though they'll likely return 401)
+        print("\n" + "="*60)
+        print("TESTING AUTH-REQUIRED ENDPOINTS (Expected to fail without auth)")
+        print("="*60)
+        
+        tester.run_test("Markets (No Auth Expected)", "GET", "/markets", 401)
+        tester.run_test("Portfolio (No Auth Expected)", "GET", "/portfolio", 401)
+        tester.run_test("Settings (No Auth Expected)", "GET", "/settings", 401)
+        
+    except KeyboardInterrupt:
+        print("\n\n⚠️  Testing interrupted by user")
+    except Exception as e:
+        print(f"\n\n❌ Unexpected error during testing: {e}")
+    
+    # Print final results
+    print("\n\n" + "="*80)
+    print("📊 FINAL TEST RESULTS")
+    print("="*80)
+    print(f"Total tests run: {tester.tests_run}")
+    print(f"Tests passed: {tester.tests_passed}")
+    print(f"Tests failed: {tester.tests_run - tester.tests_passed}")
+    print(f"Success rate: {(tester.tests_passed/tester.tests_run)*100:.1f}%" if tester.tests_run > 0 else "No tests run")
+    
+    # Detailed results
+    print("\n📋 DETAILED RESULTS:")
+    for test_name, result in tester.test_results.items():
+        status_icon = "✅" if result["status"] == "passed" else "❌"
+        print(f"   {status_icon} {test_name}: {result['status']}")
+        if result["status"] == "failed" and "error" in result:
+            print(f"      Error: {result['error']}")
+    
+    # Return appropriate exit code
+    if tester.tests_passed == tester.tests_run and tester.tests_run > 0:
+        print(f"\n🎉 All tests passed!")
+        return 0
+    elif tester.tests_passed > 0:
+        print(f"\n⚠️  Some tests passed, some failed")
+        return 1
+    else:
+        print(f"\n❌ All tests failed or no tests run")
+        return 1
+
+if __name__ == "__main__":
+    sys.exit(main())
