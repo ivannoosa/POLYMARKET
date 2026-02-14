@@ -456,7 +456,7 @@ async def get_daily_picks(
                 days_to_res = 999  # Unknown resolution date
             
             # Filter by timeframe
-            if days_to_res > max_resolution_days or days_to_res < 0:
+            if days_to_res > max_resolution_days or days_to_res < min_resolution_days:
                 continue
             
             score = engine.score_market(
