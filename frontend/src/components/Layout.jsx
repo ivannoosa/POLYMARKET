@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth, useTheme } from '../App';
+import { useWallet } from './WalletProvider';
 import { Button } from './ui/button';
 import { 
   LayoutDashboard, 
@@ -12,18 +13,22 @@ import {
   LogOut,
   Sun,
   Moon,
-  Shield
+  Shield,
+  History,
+  Wallet
 } from 'lucide-react';
 
 const Layout = ({ children }) => {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { address, isConnected, connect, formatAddress } = useWallet();
   const location = useLocation();
   const navigate = useNavigate();
 
   const navItems = [
     { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { path: '/opportunities', label: 'Opportunities', icon: TrendingUp },
+    { path: '/opportunities', label: 'Daily Picks', icon: TrendingUp },
+    { path: '/history', label: 'History', icon: History },
     { path: '/risk', label: 'Risk Console', icon: AlertTriangle },
     { path: '/backtest', label: 'Backtest', icon: LineChart },
     { path: '/tickets', label: 'Tickets', icon: Ticket },
