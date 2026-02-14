@@ -404,6 +404,7 @@ async def get_daily_picks(
     request: Request,
     timeframe: str = Query("today", description="today, tomorrow, week, month, custom"),
     max_days: int = Query(1, description="Max days to resolution for custom timeframe"),
+    min_days: float = Query(0, description="Min days to resolution (for custom range)"),
     top_n: int = Query(5, le=10, description="Number of top picks to return")
 ):
     """
