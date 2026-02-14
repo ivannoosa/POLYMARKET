@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Toaster } from './components/ui/sonner';
+import { WalletProvider } from './components/WalletProvider';
 import './App.css';
 
 // Pages
@@ -12,6 +13,7 @@ import MarketDetail from './pages/MarketDetail';
 import RiskConsole from './pages/RiskConsole';
 import Backtest from './pages/Backtest';
 import Tickets from './pages/Tickets';
+import History from './pages/History';
 import Settings from './pages/Settings';
 import AuthCallback from './pages/AuthCallback';
 import Layout from './components/Layout';
@@ -170,6 +172,11 @@ const AppRouter = () => {
           <Layout><Tickets /></Layout>
         </ProtectedRoute>
       } />
+      <Route path="/history" element={
+        <ProtectedRoute>
+          <Layout><History /></Layout>
+        </ProtectedRoute>
+      } />
       <Route path="/settings" element={
         <ProtectedRoute>
           <Layout><Settings /></Layout>
@@ -183,12 +190,14 @@ const AppRouter = () => {
 function App() {
   return (
     <ThemeProvider>
-      <BrowserRouter>
-        <AuthProvider>
-          <AppRouter />
-          <Toaster />
-        </AuthProvider>
-      </BrowserRouter>
+      <WalletProvider>
+        <BrowserRouter>
+          <AuthProvider>
+            <AppRouter />
+            <Toaster />
+          </AuthProvider>
+        </BrowserRouter>
+      </WalletProvider>
     </ThemeProvider>
   );
 }
