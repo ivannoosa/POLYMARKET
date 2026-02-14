@@ -92,14 +92,20 @@ class NegativeCertaintyAPITester:
         print("SETTING UP TEST USER & SESSION")
         print("="*60)
         
-        # This would typically be done via MongoDB setup, but we'll try to use the auth endpoint
-        # For now, we'll try to use a test session ID that might work
-        test_session_data = {
-            "session_id": f"test_session_{int(time.time())}"
-        }
+        # Use the session token created via MongoDB setup
+        self.session_token = "test_session_1771053323287"
+        self.user_id = "test-user-1771053323287"
         
-        print("⚠️  Note: Using mock session - in real testing, set up test user via MongoDB")
-        return True
+        # Test the auth endpoint to verify the session works
+        success, user_data = self.run_test("Test Auth", "GET", "/auth/me", 200)
+        
+        if success:
+            print(f"✅ Authentication successful for user: {user_data.get('name', 'Unknown')}")
+            return True
+        else:
+            print("❌ Authentication failed - session token may be invalid")
+            self.session_token = None
+            return False
 
     def test_markets_endpoints(self):
         """Test market-related endpoints"""
