@@ -246,6 +246,54 @@ async def update_theme(request: Request, theme: str = Query(...)):
 
 # ==================== MARKET ROUTES ====================
 
+def generate_win_explanation(market_data: dict, score) -> str:
+    """Generate a clear explanation of why this bet is likely to win"""
+    question = market_data.get("question", "")
+    yes_price = market_data.get("yes_price", 0)
+    category = score.category.value if hasattr(score.category, 'value') else str(score.category)
+    days = score.days_to_resolution
+    
+    # Build explanation based on category and probability
+    explanations = []
+    
+    # Price-based reasoning
+    if yes_price <= 0.01:
+        explanations.append(f"YES is priced at just ${yes_price:.3f} (1% or less) - the market overwhelmingly expects NO")
+    elif yes_price <= 0.03:
+        explanations.append(f"YES is priced at ${yes_price:.3f} ({yes_price*100:.1f}%) - very low probability event")
+    else:
+        explanations.append(f"YES is priced at ${yes_price:.3f} ({yes_price*100:.1f}%) - market sees this as unlikely")
+    
+    # Time-based reasoning
+    if days <= 1:
+        explanations.append(f"Resolves TODAY - only {days*24:.0f} hours for unlikely event to occur")
+    elif days <= 2:
+        explanations.append(f"Resolves TOMORROW - very short window for this outcome")
+    elif days <= 7:
+        explanations.append(f"Resolves in {days:.0f} days - limited time for circumstances to change")
+    
+    # Category-based reasoning
+    category_reasons = {
+        "nuclear": "Nuclear events are extremely rare - no first strike in 80+ years of nuclear age",
+        "global_catastrophe": "Global catastrophic events are historically extremely rare",
+        "physical_impossibility": "This would violate known laws of physics",
+        "political_extreme": "Extreme political events require many conditions to align",
+        "sports_miracle": "Sports upsets at this level are statistically very rare",
+        "crypto_extreme": "Extreme crypto moves of this magnitude are uncommon",
+        "celebrity": "Celebrity events of this nature are uncommon",
+        "science": "Scientific breakthroughs of this magnitude take years, not days",
+        "default": "Historical base rates strongly favor NO outcome"
+    }
+    if category in category_reasons:
+        explanations.append(category_reasons[category])
+    
+    # Model confidence
+    if score.model_prob_no >= 0.99:
+        explanations.append(f"Our model estimates {score.model_prob_no*100:.2f}% probability of NO")
+    
+    return " • ".join(explanations)
+
+
 @api_router.get("/markets")
 async def get_markets(
     request: Request,
@@ -288,6 +336,13 @@ async def get_markets(
                 resolution_date=market.end_date
             )
             
+            # Generate explanation
+            explanation = generate_win_explanation({
+                "question": market.question,
+                "yes_price": market.yes_price,
+                "description": market.description
+            }, score)
+            
             scored_markets.append({
                 "market_id": market.market_id,
                 "question": market.question,
@@ -310,7 +365,8 @@ async def get_markets(
                 "rejection_reasons": score.rejection_reasons,
                 "slug": market.slug,
                 "image": market.image,
-                "polymarket_url": f"https://polymarket.com/event/{market.slug}" if market.slug else ""
+                "polymarket_url": f"https://polymarket.com/event/{market.slug}" if market.slug else "",
+                "win_explanation": explanation
             })
         except Exception as e:
             logger.error(f"Error scoring market {market.market_id}: {e}")
@@ -319,6 +375,133 @@ async def get_markets(
     scored_markets.sort(key=lambda m: (not m["passes_thresholds"], -m["ev_percent"]))
     
     return {"markets": scored_markets, "count": len(scored_markets)}
+
+
+@api_router.get("/daily-picks")
+async def get_daily_picks(
+    request: Request,
+    timeframe: str = Query("today", description="today, tomorrow, week, month, custom"),
+    max_days: int = Query(1, description="Max days to resolution for custom timeframe"),
+    top_n: int = Query(5, le=10, description="Number of top picks to return")
+):
+    """
+    Get the TOP daily picks - the easiest near-certain NO bets to act on.
+    Filtered by resolution timeframe with clear win explanations.
+    """
+    user = await get_current_user(request, db)
+    settings = await db.user_settings.find_one({"user_id": user.user_id}, {"_id": 0})
+    if not settings:
+        settings = UserSettings(user_id=user.user_id).model_dump()
+    
+    # Determine max days based on timeframe
+    timeframe_days = {
+        "today": 1,
+        "tomorrow": 2,
+        "week": 7,
+        "month": 30,
+        "custom": max_days
+    }
+    max_resolution_days = timeframe_days.get(timeframe, 1)
+    
+    # Get markets from Polymarket
+    polymarket = await get_polymarket_client()
+    markets = await polymarket.get_near_certain_no_markets(
+        max_yes_price=0.05,  # YES price under 5%
+        min_liquidity=500    # Lower threshold to find more options
+    )
+    
+    # Initialize scoring engine
+    profile = RiskProfile(settings.get("risk_profile", "balanced"))
+    bankroll = settings.get("bankroll", 10000)
+    engine = ScoringEngine(bankroll=bankroll)
+    engine.set_profile(profile)
+    
+    # Score and filter markets
+    picks = []
+    now = datetime.now(timezone.utc)
+    
+    for market in markets:
+        try:
+            # Calculate days to resolution
+            if market.end_date:
+                end = market.end_date
+                if end.tzinfo is None:
+                    end = end.replace(tzinfo=timezone.utc)
+                days_to_res = (end - now).total_seconds() / 86400
+            else:
+                days_to_res = 999  # Unknown resolution date
+            
+            # Filter by timeframe
+            if days_to_res > max_resolution_days or days_to_res < 0:
+                continue
+            
+            score = engine.score_market(
+                market_id=market.market_id,
+                question=market.question,
+                description=market.description,
+                yes_price=market.yes_price,
+                no_price=market.no_price,
+                spread=market.spread,
+                liquidity=market.liquidity,
+                volume=market.volume,
+                resolution_date=market.end_date
+            )
+            
+            # Only include if confidence is reasonable
+            if score.confidence_score < 30:
+                continue
+            
+            # Generate clear explanation
+            explanation = generate_win_explanation({
+                "question": market.question,
+                "yes_price": market.yes_price,
+                "description": market.description
+            }, score)
+            
+            # Calculate potential profit
+            stake = min(score.recommended_stake, bankroll * 0.02)  # Cap at 2% of bankroll
+            potential_profit = stake * (1 - market.no_price) * 0.98  # After 2% fee
+            
+            picks.append({
+                "market_id": market.market_id,
+                "question": market.question,
+                "category": score.category.value,
+                "yes_price": market.yes_price,
+                "no_price": market.no_price,
+                "model_prob_no": score.model_prob_no,
+                "confidence_score": score.confidence_score,
+                "tail_risk_flag": score.tail_risk_flag,
+                "days_to_resolution": days_to_res,
+                "hours_to_resolution": days_to_res * 24,
+                "resolution_date": market.end_date.isoformat() if market.end_date else None,
+                "recommended_stake": stake,
+                "potential_profit": potential_profit,
+                "win_explanation": explanation,
+                "polymarket_url": f"https://polymarket.com/event/{market.slug}" if market.slug else "",
+                "slug": market.slug,
+                "liquidity": market.liquidity
+            })
+        except Exception as e:
+            logger.error(f"Error processing market {market.market_id}: {e}")
+    
+    # Sort by confidence score and take top N
+    picks.sort(key=lambda p: (-p["confidence_score"], p["days_to_resolution"]))
+    top_picks = picks[:top_n]
+    
+    # Calculate totals
+    total_stake = sum(p["recommended_stake"] for p in top_picks)
+    total_potential = sum(p["potential_profit"] for p in top_picks)
+    
+    return {
+        "timeframe": timeframe,
+        "max_days": max_resolution_days,
+        "date": now.strftime("%Y-%m-%d"),
+        "picks": top_picks,
+        "count": len(top_picks),
+        "total_recommended_stake": total_stake,
+        "total_potential_profit": total_potential,
+        "summary": f"{len(top_picks)} picks found for {timeframe}. Total stake: €{total_stake:.0f}, Potential profit: €{total_potential:.2f}"
+    }
 
 @api_router.get("/markets/{market_id}")
 async def get_market_detail(market_id: str, request: Request):
