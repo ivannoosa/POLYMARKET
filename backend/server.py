@@ -406,8 +406,8 @@ async def get_daily_picks(
     # Get markets from Polymarket
     polymarket = await get_polymarket_client()
     markets = await polymarket.get_near_certain_no_markets(
-        max_yes_price=0.05,  # YES price under 5%
-        min_liquidity=500    # Lower threshold to find more options
+        max_yes_price=0.10,  # YES price under 10%
+        min_liquidity=100    # Lower threshold to find more options
     )
     
     # Initialize scoring engine
