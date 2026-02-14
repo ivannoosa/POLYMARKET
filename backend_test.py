@@ -243,6 +243,91 @@ class NegativeCertaintyAPITester:
         # Note: Creating tickets requires valid market IDs which we'd get from markets endpoint
         print("⚠️  Note: Ticket creation requires valid market ID from markets")
 
+    def test_daily_picks_endpoints(self):
+        """Test daily picks endpoints with different timeframes"""
+        print("\n" + "="*60)
+        print("TESTING DAILY PICKS ENDPOINTS")
+        print("="*60)
+        
+        # Test different timeframes
+        timeframes = ["today", "tomorrow", "week", "month"]
+        for timeframe in timeframes:
+            self.run_test(
+                f"Daily Picks - {timeframe}", "GET", "/daily-picks", 200,
+                params={"timeframe": timeframe, "top_n": 5}
+            )
+        
+        # Test custom timeframe
+        self.run_test(
+            "Daily Picks - Custom", "GET", "/daily-picks", 200,
+            params={"timeframe": "custom", "min_days": 0, "max_days": 7, "top_n": 5}
+        )
+
+    def test_calculator_endpoint(self):
+        """Test profit calculator endpoint"""
+        print("\n" + "="*60)
+        print("TESTING CALCULATOR ENDPOINT")
+        print("="*60)
+        
+        # Test calculator with valid parameters
+        self.run_test(
+            "Calculator - Valid Params", "GET", "/calculator", 200,
+            params={
+                "stake": 100,
+                "no_price": 0.95,
+                "model_prob_no": 0.98
+            }
+        )
+        
+        # Test calculator with different stake amounts
+        for stake in [50, 100, 200, 500]:
+            self.run_test(
+                f"Calculator - Stake €{stake}", "GET", "/calculator", 200,
+                params={
+                    "stake": stake,
+                    "no_price": 0.92,
+                    "model_prob_no": 0.97
+                }
+            )
+
+    def test_history_endpoints(self):
+        """Test bet history endpoints"""
+        print("\n" + "="*60)
+        print("TESTING HISTORY ENDPOINTS")
+        print("="*60)
+        
+        # Test get history
+        self.run_test("Get History", "GET", "/history", 200)
+        
+        # Test history with status filter
+        for status in ["pending", "won", "lost"]:
+            self.run_test(
+                f"History - {status}", "GET", "/history", 200,
+                params={"status": status}
+            )
+        
+        # Test history stats
+        self.run_test("History Stats", "GET", "/history/stats", 200)
+        
+        # Test history stats with different days
+        self.run_test(
+            "History Stats - 7 days", "GET", "/history/stats", 200,
+            params={"days": 7}
+        )
+        
+        # Test record bet (requires market ID - we'll use a test one)
+        print("⚠️  Note: Recording bet requires valid market ID")
+        
+    def test_wallet_integration_data(self):
+        """Test that wallet-related functionality doesn't break API calls"""
+        print("\n" + "="*60)
+        print("TESTING WALLET INTEGRATION COMPATIBILITY")
+        print("="*60)
+        
+        # The wallet functionality is frontend-only, but ensure APIs still work
+        # Test that portfolio still works (wallet connect doesn't affect backend)
+        self.run_test("Portfolio with Wallet Integration", "GET", "/portfolio", 200)
+
 def main():
     print("🚀 NEGATIVE CERTAINTY TRADING SYSTEM - API TESTING")
     print("="*80)
