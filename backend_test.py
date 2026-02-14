@@ -355,6 +355,12 @@ def main():
             tester.test_daily_plan_endpoint()
             tester.test_ticket_operations()
             
+            # Test new features specifically
+            tester.test_daily_picks_endpoints()
+            tester.test_calculator_endpoint()
+            tester.test_history_endpoints()
+            tester.test_wallet_integration_data()
+            
             # Test slower endpoints last
             tester.test_backtest_endpoints()
         else:
