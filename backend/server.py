@@ -89,9 +89,31 @@ class Position(BaseModel):
     shares: float
     entry_date: datetime
     resolution_date: Optional[datetime] = None
-    status: str = "active"  # active, resolved, cancelled
+    status: str = "active"  # active, won, lost, cancelled
     pnl: float = 0
     category: str = ""
+    actual_outcome: Optional[str] = None  # YES or NO when resolved
+    resolved_at: Optional[datetime] = None
+    polymarket_url: str = ""
+
+
+class BetHistory(BaseModel):
+    """Historical bet record with outcome"""
+    bet_id: str
+    user_id: str
+    market_id: str
+    question: str
+    side: str
+    stake: float
+    entry_price: float
+    potential_profit: float
+    placed_at: datetime
+    resolution_date: Optional[datetime] = None
+    resolved_at: Optional[datetime] = None
+    status: str  # pending, won, lost
+    actual_outcome: Optional[str] = None
+    actual_pnl: float = 0
+    polymarket_url: str = ""
 
 class TradeTicket(BaseModel):
     ticket_id: str
