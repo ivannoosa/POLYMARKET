@@ -173,7 +173,7 @@ const Dashboard = () => {
         <div className="terminal-header">
           <div className="flex items-center gap-2">
             <CheckCircle className="w-4 h-4 text-green-500" />
-            <span className="text-sm font-medium">Top Picks This Week</span>
+            <span className="text-sm font-medium">Top Picks This Month</span>
           </div>
           <Link to="/opportunities">
             <Button variant="ghost" size="sm">
