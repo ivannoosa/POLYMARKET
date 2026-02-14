@@ -258,26 +258,23 @@ def main():
         # 2. Test without authentication
         tester.test_without_auth()
         
-        # 3. Set up test user (for auth-required endpoints, we'd need proper setup)
-        tester.create_test_user_session()
+        # 3. Set up test user with real authentication
+        auth_success = tester.create_test_user_session()
         
-        # Note: The following tests require authentication
-        # In a real scenario, we'd need to set up a test user via MongoDB
-        # For now, we'll test what we can without auth
-        
-        print("\n⚠️  AUTHENTICATION NOTE:")
-        print("   The following tests require authentication setup via MongoDB")
-        print("   In production testing, use /app/auth_testing.md for setup")
-        print("   Continuing with available tests...")
-        
-        # Try some endpoints that might work (though they'll likely return 401)
-        print("\n" + "="*60)
-        print("TESTING AUTH-REQUIRED ENDPOINTS (Expected to fail without auth)")
-        print("="*60)
-        
-        tester.run_test("Markets (No Auth Expected)", "GET", "/markets", 401)
-        tester.run_test("Portfolio (No Auth Expected)", "GET", "/portfolio", 401)
-        tester.run_test("Settings (No Auth Expected)", "GET", "/settings", 401)
+        if auth_success:
+            # Run authenticated tests
+            tester.test_markets_endpoints()
+            tester.test_portfolio_endpoints()
+            tester.test_settings_endpoints()
+            tester.test_risk_endpoints()
+            tester.test_daily_plan_endpoint()
+            tester.test_ticket_operations()
+            
+            # Test slower endpoints last
+            tester.test_backtest_endpoints()
+        else:
+            print("\n⚠️  Skipping authenticated tests due to auth failure")
+            print("   Use /app/auth_testing.md to set up proper test user")
         
     except KeyboardInterrupt:
         print("\n\n⚠️  Testing interrupted by user")
