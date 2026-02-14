@@ -185,8 +185,8 @@ const Dashboard = () => {
           {todayPicks.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-yellow-500" />
-              <p>No near-certain picks found for this week.</p>
-              <p className="text-sm">Markets may not have low-probability YES outcomes right now.</p>
+              <p>No near-certain picks found right now.</p>
+              <p className="text-sm">Try checking the Opportunities page for different timeframes.</p>
             </div>
           ) : (
             <div className="space-y-3">
