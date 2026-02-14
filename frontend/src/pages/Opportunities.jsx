@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { API } from '../App';
 import { useWallet } from '../components/WalletProvider';
+import { usePriceWebSocket } from '../hooks/usePriceWebSocket';
 import ProfitCalculator from '../components/ProfitCalculator';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
@@ -27,7 +28,9 @@ import {
   ChevronDown,
   ChevronUp,
   Calculator,
-  Plus
+  Plus,
+  Wifi,
+  WifiOff
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format, addDays, differenceInDays } from 'date-fns';
