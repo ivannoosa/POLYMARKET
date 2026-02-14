@@ -851,6 +851,277 @@ async def get_positions(request: Request, status: Optional[str] = None):
     positions = await db.positions.find(query, {"_id": 0}).sort("entry_date", -1).to_list(100)
     return {"positions": positions}
 
+
+# ==================== BET HISTORY & OUTCOMES ====================
+
+@api_router.get("/history")
+async def get_bet_history(request: Request, status: Optional[str] = None, limit: int = 50):
+    """Get user's bet history with outcomes"""
+    user = await get_current_user(request, db)
+    
+    query = {"user_id": user.user_id}
+    if status:
+        query["status"] = status
+    
+    history = await db.bet_history.find(query, {"_id": 0}).sort("placed_at", -1).to_list(limit)
+    
+    # Calculate summary stats
+    total_bets = len(history)
+    won = sum(1 for b in history if b.get("status") == "won")
+    lost = sum(1 for b in history if b.get("status") == "lost")
+    pending = sum(1 for b in history if b.get("status") == "pending")
+    
+    total_staked = sum(b.get("stake", 0) for b in history)
+    total_pnl = sum(b.get("actual_pnl", 0) for b in history if b.get("status") in ["won", "lost"])
+    
+    win_rate = won / (won + lost) if (won + lost) > 0 else 0
+    
+    return {
+        "history": history,
+        "stats": {
+            "total_bets": total_bets,
+            "won": won,
+            "lost": lost,
+            "pending": pending,
+            "win_rate": win_rate,
+            "total_staked": total_staked,
+            "total_pnl": total_pnl
+        }
+    }
+
+
+@api_router.post("/history/record")
+async def record_bet(
+    request: Request,
+    market_id: str = Query(...),
+    stake: float = Query(...),
+    entry_price: float = Query(...)
+):
+    """Record a bet that was placed on Polymarket"""
+    user = await get_current_user(request, db)
+    
+    # Get market details
+    polymarket = await get_polymarket_client()
+    raw_market = await polymarket.get_market_by_id(market_id)
+    
+    if not raw_market:
+        raise HTTPException(status_code=404, detail="Market not found")
+    
+    market = polymarket.parse_market(raw_market)
+    
+    # Calculate potential profit
+    potential_profit = stake * (1 - entry_price) * 0.98  # After 2% fee
+    
+    bet = BetHistory(
+        bet_id=f"bet_{uuid.uuid4().hex[:12]}",
+        user_id=user.user_id,
+        market_id=market_id,
+        question=market.question,
+        side="NO",
+        stake=stake,
+        entry_price=entry_price,
+        potential_profit=potential_profit,
+        placed_at=datetime.now(timezone.utc),
+        resolution_date=market.end_date,
+        status="pending",
+        polymarket_url=f"https://polymarket.com/event/{market.slug}" if market.slug else ""
+    )
+    
+    doc = bet.model_dump()
+    doc["placed_at"] = doc["placed_at"].isoformat()
+    if doc["resolution_date"]:
+        doc["resolution_date"] = doc["resolution_date"].isoformat()
+    
+    await db.bet_history.insert_one(doc)
+    
+    return {"bet_id": bet.bet_id, "message": "Bet recorded"}
+
+
+@api_router.put("/history/{bet_id}/resolve")
+async def resolve_bet(bet_id: str, request: Request, outcome: str = Query(..., description="YES or NO")):
+    """Mark a bet as resolved with actual outcome"""
+    user = await get_current_user(request, db)
+    
+    bet = await db.bet_history.find_one(
+        {"bet_id": bet_id, "user_id": user.user_id},
+        {"_id": 0}
+    )
+    
+    if not bet:
+        raise HTTPException(status_code=404, detail="Bet not found")
+    
+    if bet.get("status") != "pending":
+        raise HTTPException(status_code=400, detail="Bet already resolved")
+    
+    # Calculate actual P&L
+    stake = bet.get("stake", 0)
+    entry_price = bet.get("entry_price", 0)
+    side = bet.get("side", "NO")
+    
+    if (side == "NO" and outcome == "NO") or (side == "YES" and outcome == "YES"):
+        # Won
+        actual_pnl = stake * (1 - entry_price) * 0.98  # Profit after fee
+        status = "won"
+    else:
+        # Lost
+        actual_pnl = -stake
+        status = "lost"
+    
+    await db.bet_history.update_one(
+        {"bet_id": bet_id, "user_id": user.user_id},
+        {"$set": {
+            "status": status,
+            "actual_outcome": outcome,
+            "actual_pnl": actual_pnl,
+            "resolved_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    return {"bet_id": bet_id, "status": status, "actual_pnl": actual_pnl}
+
+
+@api_router.get("/history/stats")
+async def get_history_stats(request: Request, days: int = 30):
+    """Get aggregated betting statistics"""
+    user = await get_current_user(request, db)
+    
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    
+    # Get recent bets
+    history = await db.bet_history.find(
+        {"user_id": user.user_id},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    # Filter by date
+    recent = []
+    for b in history:
+        placed = b.get("placed_at")
+        if isinstance(placed, str):
+            placed = datetime.fromisoformat(placed)
+        if placed and placed.replace(tzinfo=timezone.utc) >= cutoff:
+            recent.append(b)
+    
+    # Calculate stats
+    total = len(recent)
+    won = sum(1 for b in recent if b.get("status") == "won")
+    lost = sum(1 for b in recent if b.get("status") == "lost")
+    pending = sum(1 for b in recent if b.get("status") == "pending")
+    
+    total_staked = sum(b.get("stake", 0) for b in recent)
+    total_profit = sum(b.get("actual_pnl", 0) for b in recent if b.get("status") == "won")
+    total_loss = sum(b.get("actual_pnl", 0) for b in recent if b.get("status") == "lost")
+    net_pnl = total_profit + total_loss
+    
+    win_rate = won / (won + lost) if (won + lost) > 0 else 0
+    avg_win = total_profit / won if won > 0 else 0
+    avg_loss = abs(total_loss / lost) if lost > 0 else 0
+    
+    # Calculate streaks
+    resolved = [b for b in recent if b.get("status") in ["won", "lost"]]
+    resolved.sort(key=lambda b: b.get("resolved_at", ""), reverse=True)
+    
+    current_streak = 0
+    streak_type = None
+    for b in resolved:
+        if streak_type is None:
+            streak_type = b.get("status")
+            current_streak = 1
+        elif b.get("status") == streak_type:
+            current_streak += 1
+        else:
+            break
+    
+    return {
+        "period_days": days,
+        "total_bets": total,
+        "won": won,
+        "lost": lost,
+        "pending": pending,
+        "win_rate": win_rate,
+        "total_staked": total_staked,
+        "total_profit": total_profit,
+        "total_loss": total_loss,
+        "net_pnl": net_pnl,
+        "avg_win": avg_win,
+        "avg_loss": avg_loss,
+        "current_streak": current_streak,
+        "streak_type": streak_type or "none",
+        "roi": net_pnl / total_staked if total_staked > 0 else 0
+    }
+
+
+# ==================== PROFIT CALCULATOR ====================
+
+@api_router.get("/calculator")
+async def calculate_profit(
+    stake: float = Query(..., description="Amount to stake in EUR"),
+    no_price: float = Query(..., description="Current NO price (0-1)"),
+    model_prob_no: float = Query(0.95, description="Model probability of NO winning")
+):
+    """
+    Calculate potential profit, risk, and expected value for a bet.
+    Returns detailed breakdown for the profit calculator.
+    """
+    # Validate inputs
+    if stake <= 0:
+        raise HTTPException(status_code=400, detail="Stake must be positive")
+    if no_price <= 0 or no_price >= 1:
+        raise HTTPException(status_code=400, detail="NO price must be between 0 and 1")
+    
+    # Calculate shares you'd get
+    shares = stake / no_price
+    
+    # Gross profit if NO wins (you get $1 per share)
+    gross_return = shares * 1  # $1 per share
+    gross_profit = gross_return - stake
+    
+    # Net profit after 2% Polymarket fee on profit
+    fee = gross_profit * 0.02
+    net_profit = gross_profit - fee
+    
+    # ROI
+    roi = net_profit / stake
+    
+    # Expected value calculation
+    ev = (model_prob_no * net_profit) - ((1 - model_prob_no) * stake)
+    ev_percent = ev / stake
+    
+    # Risk metrics
+    max_loss = stake
+    risk_reward_ratio = net_profit / max_loss if max_loss > 0 else 0
+    
+    # Break-even probability (what win rate do you need to break even?)
+    break_even_prob = stake / (stake + net_profit) if (stake + net_profit) > 0 else 1
+    
+    return {
+        "input": {
+            "stake": stake,
+            "no_price": no_price,
+            "model_prob_no": model_prob_no
+        },
+        "shares": round(shares, 4),
+        "if_win": {
+            "gross_return": round(gross_return, 2),
+            "gross_profit": round(gross_profit, 2),
+            "fee": round(fee, 2),
+            "net_profit": round(net_profit, 2),
+            "roi_percent": round(roi * 100, 2)
+        },
+        "if_lose": {
+            "loss": round(-stake, 2)
+        },
+        "expected_value": {
+            "ev": round(ev, 2),
+            "ev_percent": round(ev_percent * 100, 3)
+        },
+        "risk_metrics": {
+            "max_loss": round(max_loss, 2),
+            "risk_reward_ratio": round(risk_reward_ratio, 2),
+            "break_even_probability": round(break_even_prob * 100, 2)
+        }
+    }
+
 # ==================== PERFORMANCE ROUTES ====================
 
 @api_router.get("/performance")
